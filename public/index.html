@@ -86,6 +86,36 @@
         transform: scale(1);
       }
     }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #ef4444;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      display: none;
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+    }
+
+    #toast.show {
+      display: block;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
   </style>
 </head>
 
@@ -93,6 +123,7 @@
   <h1>1 Million Checkboxes</h1>
   <p class="subtitle">Check them all off and feel the satisfaction of completion</p>
   <div id="container"></div>
+  <div id="toast"></div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -109,8 +140,24 @@
       }
     });
 
+    socket.on("server:error", ({ error }) => {
+      const toast = document.getElementById('toast');
+      clearTimeout(toast.hideTimeout);
+      toast.textContent = error;
+      toast.classList.remove('show');
+      void toast.offsetWidth;
+      toast.classList.add('show');
+      toast.hideTimeout = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    });
+
     // fetch initial checkboxes state ---------------
-    window.addEventListener("load", async () => {
+    async function fetchStateFromServer() {
+      while (container.firstChild) {
+        container.removeChild(container.firstChild);
+      }
+
       try {
         const response = await fetch("/checkboxes", { method: "GET" });
         const data = await response.json();
@@ -130,12 +177,15 @@
       } catch (error) {
         console.log("Error fetching checkbox state");
       }
-    });
+    }
+
+    window.addEventListener("load", fetchStateFromServer);
 
     // handle checkbox changes - event delegation
     container.addEventListener('change', (e) => {
       if (e.target.type === 'checkbox') {
         socket.emit("client:checkbox:changed", { index: e.target.id?.split("-")?.[1], checked: e.target.checked });
+        fetchStateFromServer();
       }
     });
   </script>

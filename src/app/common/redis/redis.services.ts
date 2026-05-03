@@ -1,6 +1,6 @@
 import { env } from "../../../env.js";
 import { publisher, redis, subscriber } from "./redis.client.js";
-import { REDIS_CHECKBOX_STATE_KEY } from "./redis.constants.js";
+import { REDIS_CHECKBOX_STATE_KEY, REDIS_LAST_OPERATION_TIME_KEY } from "./redis.constants.js";
 
 export const publish = async (channel: string, data: unknown) => {
   await publisher.publish(channel, JSON.stringify(data));
@@ -26,5 +26,13 @@ export const getCheckboxState = async () => {
 
 export const setCheckboxState = async (state) => {
   await redis.set(REDIS_CHECKBOX_STATE_KEY, JSON.stringify(state));
+};
 
+export const getLastOperationTime = async () => {
+  const existingState = await redis.get(REDIS_LAST_OPERATION_TIME_KEY);
+  return existingState ? JSON.parse(existingState) : {};
+};
+
+export const setLastOperationTime = async (lastOperationTime) => {
+  await redis.set(REDIS_LAST_OPERATION_TIME_KEY, JSON.stringify(lastOperationTime));
 };
