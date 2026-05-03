@@ -3,7 +3,10 @@ import 'dotenv/config.js';
 
 const envSchma = z.object({
   PORT: z.string(),
-  NO_OF_CHECKBOXES: z.string()
+  NO_OF_CHECKBOXES: z.string(),
+
+  REDIS_HOST: z.string(),
+  REDIS_PORT: z.string()
 });
 
 const parsedEnv = (env: NodeJS.ProcessEnv) => {
