@@ -128,7 +128,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const container = document.getElementById('container');
-    const CHECKBOX_COUNT = 1_00;
+    let lastChanged = null;
 
     // socket ---------------------------------
     const socket = io();
@@ -141,6 +141,14 @@
     });
 
     socket.on("server:error", ({ error }) => {
+      if (lastChanged) {
+        const checkbox = document.getElementById(`checkbox-${lastChanged.index}`);
+        if (checkbox) {
+          checkbox.checked = lastChanged.previousValue;
+        }
+        lastChanged = null;
+      }
+
       const toast = document.getElementById('toast');
       clearTimeout(toast.hideTimeout);
       toast.textContent = error;
@@ -154,10 +162,6 @@
 
     // fetch initial checkboxes state ---------------
     async function fetchStateFromServer() {
-      while (container.firstChild) {
-        container.removeChild(container.firstChild);
-      }
-
       try {
         const response = await fetch("/checkboxes", { method: "GET" });
         const data = await response.json();
@@ -165,13 +169,16 @@
         if (data && data.success) {
           const checkboxes = data.data.checkboxes;
 
+          const fragment = document.createDocumentFragment();
           checkboxes.forEach((checked, i) => {
             const input = document.createElement("input");
             input.type = "checkbox";
             input.id = `checkbox-${i}`;
             input.checked = checked;
-            container.appendChild(input);
+            fragment.appendChild(input);
           });
+
+          container.replaceChildren(fragment);
         }
 
       } catch (error) {
@@ -184,8 +191,10 @@
     // handle checkbox changes - event delegation
     container.addEventListener('change', (e) => {
       if (e.target.type === 'checkbox') {
-        socket.emit("client:checkbox:changed", { index: e.target.id?.split("-")?.[1], checked: e.target.checked });
-        fetchStateFromServer();
+        const index = e.target.id?.split("-")?.[1];
+        lastChanged = { index, previousValue: !e.target.checked };
+
+        socket.emit("client:checkbox:changed", { index, checked: e.target.checked });
       }
     });
   </script>
